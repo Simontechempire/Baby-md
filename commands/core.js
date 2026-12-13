@@ -1,3 +1,4 @@
+import { handleAntiLinkCommand } from "./antilink.js";
 const formatDuration = ms => {
  const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),r=s%60;
  return [d?d+"d":"",h?h+"h":"",m?m+"m":"",r+"s"].filter(Boolean).join(" ");
@@ -24,6 +25,15 @@ export async function handleCoreCommand(ctx) {
    if(!chat.endsWith("@g.us")){await reply("This command only works in groups.");return true}
    const g=await sock.groupMetadata(chat),admins=g.participants.filter(p=>p.admin);
    await sock.sendMessage(chat,{text:"👑 *Group admins*\n"+admins.map((p,i)=>(i+1)+". @"+p.id.split("@")[0]).join("\n"),mentions:admins.map(p=>p.id)},{quoted:message});return true;
+  }
+  case "antilink": {
+   if(!chat.endsWith("@g.us")){await reply("This command only works in groups.");return true}
+   const metadata=await sock.groupMetadata(chat);
+   const senderJid=message.key.participant||message.key.remoteJid;
+   const num=jid=>String(jid||"").split("@")[0].split(":")[0].replace(/\\D/g,"");
+   const senderIsAdmin=owner||metadata.participants.some(p=>num(p.id)===num(senderJid)&&Boolean(p.admin));
+   const botIsAdmin=metadata.participants.some(p=>num(p.id)===num(sock.user?.id)&&Boolean(p.admin));
+   return await handleAntiLinkCommand({sock,message,chat,args,config,saveConfig,senderIsAdmin,botIsAdmin});
   }
   case "prefix":
    if(!owner){await reply("Only this linked account owner can change its prefix.");return true}
