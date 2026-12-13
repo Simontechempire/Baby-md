@@ -1,31 +1,37 @@
-# Baby MD — Multi-device
+# Baby MD — Multi-device WhatsApp bot
 
-Each linked phone number runs as an independent bot instance. Authentication, socket, prefix, mode and connection status are isolated by number.
+Baby MD runs one independent bot instance per linked WhatsApp number.
 
 ## Deploy
-- Node.js 20+
-- Build/install: npm install
-- Start: npm start
-- Attach a persistent disk and set DATA_DIR to its mount path.
-- Keep a single running replica using that DATA_DIR. Do not share one auth directory across replicas.
+- Node.js 20 or newer.
+- Install dependencies: `npm install`.
+- Start: `npm start`.
+- Attach persistent storage and set `DATA_DIR` to its mount path.
+- Run one application replica against that data directory. Do not run multiple replicas against the same Baileys auth files.
+- Configure `MAX_SESSIONS` to set the session limit (default 50).
 
-Optional settings: MAX_SESSIONS (default 50), LOG_LEVEL (default warn).
+## Pair
+Open the dashboard, enter the phone number in international format (digits only), and request a pairing code. On the corresponding phone, open WhatsApp → Linked devices → Link a device → Link with phone number.
 
-## Pairing
-Open the dashboard, enter a full international phone number (digits only), and request a code. In WhatsApp open Linked devices → Link a device → Link with phone number.
+API: `POST /api/pair` with JSON `{"number":"234..." }`. The legacy `GET /code?number=234...` route is supported.
 
-API: POST /api/pair with JSON {"number":"234..."}; legacy GET /code?number=234... is supported.
+## Session isolation
+Each linked number has its own directory:
+`DATA_DIR/sessions/NUMBER/auth` for Baileys credentials and `DATA_DIR/sessions/NUMBER/config.json` for settings.
 
-## Isolation
-Each number stores its auth data in DATA_DIR/sessions/NUMBER/auth and its settings in DATA_DIR/sessions/NUMBER/config.json. A new pairing never borrows another user's socket or credentials.
-
-The linked number owns its own bot instance. Its prefix and mode changes affect only that instance. Public mode accepts commands from chats; private mode accepts commands only from the linked number.
+The phone number that completes pairing owns that bot instance. Prefix and mode changes are saved only to that number's configuration. Pairing another number creates a different socket and auth directory; it does not replace existing sockets.
 
 ## Commands
-- .ping
-- .menu
-- .status
-- .prefix ! — owner only, this session only
-- .mode public or .mode private — owner only, this session only
+- `.ping` — connection test
+- `.menu` — command list
+- `.alive` / `.status` — connection and settings
+- `.owner` — linked account owner
+- `.runtime` — process uptime
+- `.jid` — current chat ID
+- `.groupinfo` — group details
+- `.admins` — group administrators
+- `.prefix !` — change this session's prefix (owner only)
+- `.mode public` / `.mode private` — change this session's mode (owner only)
 
-WhatsApp can disconnect linked devices or change pairing rules. Persistent storage prevents routine redeploys from erasing saved credentials, but cannot guarantee WhatsApp uptime.
+## Notes
+Persistent storage is necessary to retain sessions across redeployments. WhatsApp can independently disconnect linked devices or change pairing limits; uninterrupted uptime cannot be guaranteed. The command set is intentionally limited to implemented features rather than advertising fake commands.
