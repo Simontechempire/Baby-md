@@ -28,7 +28,7 @@ const digits=v=>String(v||"").replace(/\D/g,"");
 const dir=n=>path.join(SESSIONS,n);
 const auth=n=>path.join(dir(n),"auth");
 const cfgFile=n=>path.join(dir(n),"config.json");
-const defaults=n=>({number:n,prefix:".",mode:"public",botName:"BABY BOT 🎀",status:"starting",createdAt:new Date().toISOString()});
+const defaults=n=>({number:n,prefix:".",mode:"public",antiLink:false,botName:"BABY BOT 🎀",status:"starting",createdAt:new Date().toISOString()});
 function config(n){try{return {...defaults(n),...JSON.parse(fs.readFileSync(cfgFile(n),"utf8")),number:n}}catch{return defaults(n)}}
 function saveConfig(n,patch){fs.mkdirSync(dir(n),{recursive:true});const next={...config(n),...patch,number:n,updatedAt:new Date().toISOString()};const tmp=cfgFile(n)+".tmp";fs.writeFileSync(tmp,JSON.stringify(next,null,2),{mode:0o600});fs.renameSync(tmp,cfgFile(n));return next}
 function sessions(){return fs.readdirSync(SESSIONS,{withFileTypes:true}).filter(x=>x.isDirectory()&&/^\d{7,15}$/.test(x.name)).map(x=>{const c=config(x.name);const n=x.name;return {number:n.slice(0,3)+"••••"+n.slice(-4),status:sockets.get(n)?.user?"connected":c.status,prefix:c.prefix,mode:c.mode,botName:c.botName}})}
