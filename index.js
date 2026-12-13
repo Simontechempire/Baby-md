@@ -43,7 +43,7 @@ async function startSession(n){
  sock.ev.on("creds.update",saveCreds);
  sock.ev.on("connection.update",u=>{
   if(u.connection==="open"){saveConfig(n,{status:"connected"});const t=reconnects.get(n);if(t)clearTimeout(t);reconnects.delete(n);log.info({number:n},"session connected")}
-  if(u.connection==="close"){if(sockets.get(n)===sock)sockets.delete(n);const out=loggedOut(u.lastDisconnect?.error);saveConfig(n,{status:out?"logged_out":"reconnecting"});if(!out&&!reconnects.has(n)){const t=setTimeout(()=>{reconnects.delete(n);startSession(n).catch(e=>log.error({err:e,number:n},"reconnect failed"))},3000);reconnects.set(n,t)}}
+  if(u.connection==="close"){if(sockets.get(n)===sock)sockets.delete(n);const out=loggedOut(u.lastDisconnect?.error);saveConfig(n,{status:out?"logged_out":"reconnecting"});if(out){fs.rmSync(auth(n),{recursive:true,force:true});log.warn({number:n},"logged-out credentials cleared; this number must pair again")}if(!out&&!reconnects.has(n)){const t=setTimeout(()=>{reconnects.delete(n);startSession(n).catch(e=>log.error({err:e,number:n},"reconnect failed"))},3000);reconnects.set(n,t)}}
  });
  sock.ev.on("messages.upsert",async({messages,type})=>{
   if(type!=="notify")return;
