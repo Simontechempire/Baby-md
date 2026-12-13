@@ -27,7 +27,13 @@ const requireGroupAdmin = async c => {
   if(!a.sender){await reply(c,"Only group admins can use this command.");return false;}
   return a;
 };
-async function readLimited(response, maxBytes){\n  if(!response.body)throw new Error("Response has no readable body.");\n  const reader=response.body.getReader(),chunks=[];let size=0;\n  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw new Error("Downloaded file exceeds the size limit.");}chunks.push(Buffer.from(value));}\n  return Buffer.concat(chunks,size);\n}\nconst safeUrl = raw => {
+async function readLimited(response, maxBytes){
+  if(!response.body)throw new Error("Response has no readable body.");
+  const reader=response.body.getReader(),chunks=[];let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw new Error("Downloaded file exceeds the size limit.");}chunks.push(Buffer.from(value));}
+  return Buffer.concat(chunks,size);
+}
+const safeUrl = raw => {
   const u=new URL(raw);
   if(u.protocol!=="https:" || !u.hostname || u.username || u.password) throw new Error("Use a public HTTPS URL.");
   const h=u.hostname.toLowerCase();
