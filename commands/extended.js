@@ -27,7 +27,7 @@ const requireGroupAdmin = async c => {
   if(!a.sender){await reply(c,"Only group admins can use this command.");return false;}
   return a;
 };
-const safeUrl = raw => {
+async function readLimited(response, maxBytes){\n  if(!response.body)throw new Error("Response has no readable body.");\n  const reader=response.body.getReader(),chunks=[];let size=0;\n  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw new Error("Downloaded file exceeds the size limit.");}chunks.push(Buffer.from(value));}\n  return Buffer.concat(chunks,size);\n}\nconst safeUrl = raw => {
   const u=new URL(raw);
   if(u.protocol!=="https:" || !u.hostname || u.username || u.password) throw new Error("Use a public HTTPS URL.");
   const h=u.hostname.toLowerCase();
@@ -81,7 +81,7 @@ export async function handleCategoryCommand(ctx, category) {
     switch(category) {
       case "ai": {
         if(!args){await reply(ctx,"Usage: "+prefix+"ask Explain computer networking");return true;}
-        const start=await json("https://aihorde.net/api/v2/generate/text/async",{method:"POST",headers:{"Content-Type":"application/json","apikey":"0000000000"},body:JSON.stringify({prompt:args,models:["koboldcpp/Qwen3-1.7B"],params:{max_length:350,temperature:0.7}})});
+        const available=await json("https://aihorde.net/api/v2/status/models?type=text");\n        const model=(Array.isArray(available)?available:[]).find(x=>Number(x.count)>0);\n        if(!model?.name)throw new Error("No free AI worker is currently available.");\n        const start=await json("https://aihorde.net/api/v2/generate/text/async",{method:"POST",headers:{"Content-Type":"application/json","apikey":"0000000000"},body:JSON.stringify({prompt:args,models:[model.name],params:{max_length:350,temperature:0.7}})});
         if(!start.id) throw new Error(start.message||"AI queue did not accept the request.");
         await reply(ctx,"🤖 Request accepted by the free volunteer AI queue. Waiting for a result…");
         const until=Date.now()+90000;
@@ -171,9 +171,9 @@ export async function handleCategoryCommand(ctx, category) {
       }
       case "media": {
         if(command!=="sendimage")return false;
-        const u=safeUrl(args);const r=await fetch(u,{signal:AbortSignal.timeout(15000),headers:{"user-agent":"BabyMD/2.1"}});if(!r.ok)throw new Error("Image host returned HTTP "+r.status);
+        const u=safeUrl(args);const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{"user-agent":"BabyMD/2.1"}});if(!r.ok)throw new Error("Image host returned HTTP "+r.status);
         const type=r.headers.get("content-type")||"";if(!type.startsWith("image/"))throw new Error("The URL did not return an image.");
-        const buf=Buffer.from(await r.arrayBuffer());if(buf.length>10*1024*1024)throw new Error("Image exceeds 10 MB.");
+        const buf=await readLimited(r,10*1024*1024);
         await ctx.sock.sendMessage(ctx.chat,{image:buf,caption:"Image fetched from the supplied URL."},{quoted:ctx.message});return true;
       }
       case "system": {
@@ -223,7 +223,7 @@ export async function handleCategoryCommand(ctx, category) {
         const u=safeUrl(args);const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(20000),headers:{"user-agent":"BabyMD/2.1"}});if(!r.ok)throw new Error("Download failed with HTTP "+r.status);
         const type=r.headers.get("content-type")||"";if(!/^(image|audio|video)\//i.test(type))throw new Error("Only direct image, audio or video file URLs are supported; streaming-site pages are not direct media.");
         const len=Number(r.headers.get("content-length")||0);if(len>15*1024*1024)throw new Error("Media exceeds the 15 MB transfer limit.");
-        const buf=Buffer.from(await r.arrayBuffer());if(buf.length>15*1024*1024)throw new Error("Media exceeds the 15 MB transfer limit.");
+        const buf=await readLimited(r,15*1024*1024);
         const kind=type.startsWith("image/")?"image":type.startsWith("audio/")?"audio":"video";await ctx.sock.sendMessage(ctx.chat,{[kind]:buf,mimetype:type,caption:"Downloaded direct media file."},{quoted:ctx.message});return true;
       }
       case "sports": {
