@@ -46,10 +46,10 @@ async function startSession(n){
  sock.ev.on("messages.upsert",async({messages,type})=>{
   if(type!=="notify")return;
   for(const m of messages||[]){try{
-   if(!m?.message||m.key?.fromMe)continue;
+   if(!m?.message)continue;
    const chat=m.key.remoteJid;if(!chat||chat==="status@broadcast"||chat.endsWith("@newsletter"))continue;
    const text=bodyOf(m).trim();const c=config(n);if(!text.startsWith(c.prefix))continue;
-   const sender=digits((m.key.participant||chat).split("@")[0].split(":")[0]);const owner=sender===n;
+   const sender=m.key.fromMe?n:digits((m.key.participant||chat).split("@")[0].split(":")[0]);const owner=sender===n;
    if(c.mode==="private"&&!owner)continue;
    const parts=text.slice(c.prefix.length).trim().split(/\s+/);const cmd=(parts.shift()||"").toLowerCase();const arg=parts.join(" ");
    const reply=t=>sock.sendMessage(chat,{text:t},{quoted:m});
