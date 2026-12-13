@@ -1,3 +1,4 @@
+import { handleGroupCommand } from "./group.js";
 import { handleAntiLinkCommand } from "./antilink.js";
 const formatDuration = ms => {
  const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),r=s%60;
@@ -6,6 +7,7 @@ const formatDuration = ms => {
 export async function handleCoreCommand(ctx) {
  const {sock,message,chat,number,config,owner,command,args,startedAt,saveConfig}=ctx;
  const prefix=config.prefix, reply=t=>sock.sendMessage(chat,{text:t},{quoted:message});
+ if(await handleGroupCommand(ctx)) return true;
  switch(command) {
   case "ping": await reply(config.botName+"\nPong!"); return true;
   case "menu": case "help": case "allmenu":
