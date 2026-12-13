@@ -1,17 +1,31 @@
-# 🎀 BABY BOT - BABY-MD 💗🧸
+# Baby MD — Multi-device
 
-200 Commands | Baby Method | Pair Code
+Each linked phone number runs as an independent bot instance. Authentication, socket, prefix, mode and connection status are isolated by number.
 
-### Deploy on Render
-1. Fork this repo
-2. Render -> New Web Service -> Connect
-3. Build: `npm install` | Start: `npm start`
-4. Go to `/getcode` -> Enter number -> Pair code -> Paste in WhatsApp
+## Deploy
+- Node.js 20+
+- Build/install: npm install
+- Start: npm start
+- Attach a persistent disk and set DATA_DIR to its mount path.
+- Keep a single running replica using that DATA_DIR. Do not share one auth directory across replicas.
 
-### Structure
-- Owner 15 | Group 40 | Moderator 30 | Auto 30 | Anti 35 | Baby 50
+Optional settings: MAX_SESSIONS (default 50), LOG_LEVEL (default warn).
 
-### Prefix
-`.`
+## Pairing
+Open the dashboard, enter a full international phone number (digits only), and request a code. In WhatsApp open Linked devices → Link a device → Link with phone number.
 
-Made with 💗 by Simon Tech
+API: POST /api/pair with JSON {"number":"234..."}; legacy GET /code?number=234... is supported.
+
+## Isolation
+Each number stores its auth data in DATA_DIR/sessions/NUMBER/auth and its settings in DATA_DIR/sessions/NUMBER/config.json. A new pairing never borrows another user's socket or credentials.
+
+The linked number owns its own bot instance. Its prefix and mode changes affect only that instance. Public mode accepts commands from chats; private mode accepts commands only from the linked number.
+
+## Commands
+- .ping
+- .menu
+- .status
+- .prefix ! — owner only, this session only
+- .mode public or .mode private — owner only, this session only
+
+WhatsApp can disconnect linked devices or change pairing rules. Persistent storage prevents routine redeploys from erasing saved credentials, but cannot guarantee WhatsApp uptime.
