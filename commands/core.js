@@ -1,6 +1,8 @@
 import { handleFreeApiCommand } from "./freeapi.js";
 import { handleGroupCommand } from "./group.js";
 import { handleAntiLinkCommand } from "./antilink.js";
+import { handleExtendedCommand, buildExtendedMenu } from "./registry.js";
+
 const formatDuration = ms => {
  const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),r=s%60;
  return [d?d+"d":"",h?h+"h":"",m?m+"m":"",r+"s"].filter(Boolean).join(" ");
@@ -9,12 +11,15 @@ export async function handleCoreCommand(ctx) {
  const {sock,message,chat,number,config,owner,command,args,startedAt,saveConfig}=ctx;
  const prefix=config.prefix, reply=t=>sock.sendMessage(chat,{text:t},{quoted:message});
  if(await handleGroupCommand(ctx)) return true;
+ if(await handleExtendedCommand(ctx)) return true;
  if(await handleFreeApiCommand(ctx)) return true;
  switch(command) {
   case "ping": await reply(config.botName+"\nPong!"); return true;
-  case "menu": case "help": case "allmenu":
-   await reply("🎀 *"+config.botName+"*\n\n*GENERAL*\n"+prefix+"ping — connection test\n"+prefix+"alive — bot status\n"+prefix+"menu — commands\n"+prefix+"owner — linked owner\n"+prefix+"runtime — uptime\n"+prefix+"jid — chat ID\n"+prefix+"groupinfo — group details\n"+prefix+"admins — group admins\n"+prefix+"weather / currency / translate / country\n"+prefix+"wiki / joke / advice / fact / numberfact\n"+prefix+"dog / cat / qr\n"+prefix+"antilink on|off|status — block group links\n"+prefix+"members / membercount / groupid / groupowner\n"+prefix+"tagall / hidetag / grouplink / revoke\n"+prefix+"setsubject / setdescription / open / close\n"+prefix+"promote / demote / kick / add / leave\n\n*SESSION OWNER*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
+  case "menu": case "help": case "allmenu": {
+   const general="*GENERAL*\n"+prefix+"ping\n"+prefix+"alive / status\n"+prefix+"menu / help / allmenu\n"+prefix+"owner / runtime / uptime / jid\n"+prefix+"groupinfo / admins\n"+prefix+"weather / currency / translate / country\n"+prefix+"wiki / joke / advice / fact / numberfact\n"+prefix+"dog / cat / qr\n"+prefix+"antilink on|off|status\n"+prefix+"members / membercount / groupid / groupowner\n"+prefix+"tagall / hidetag / grouplink / revoke\n"+prefix+"setsubject / setdescription / open / close\n"+prefix+"promote / demote / kick / add / leave";
+   await reply("🎀 *"+config.botName+" — COMMAND MENU*\n\n"+general+"\n\n"+buildExtendedMenu(prefix)+"\n\n*SESSION SETTINGS*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
    return true;
+  }
   case "alive": case "status":
    await reply("🎀 "+config.botName+"\nConnection: "+(sock.user?"Connected":"Connecting")+"\nSession: +"+number+"\nPrefix: "+prefix+"\nMode: "+config.mode); return true;
   case "owner": await reply("Session owner: wa.me/"+number+"\nThis account has its own independent bot instance."); return true;
@@ -32,8 +37,7 @@ export async function handleCoreCommand(ctx) {
   }
   case "antilink": {
    if(!chat.endsWith("@g.us")){await reply("This command only works in groups.");return true}
-   const metadata=await sock.groupMetadata(chat);
-   const senderJid=message.key.participant||message.key.remoteJid;
+   const metadata=await sock.groupMetadata(chat),senderJid=message.key.participant||message.key.remoteJid;
    const num=jid=>String(jid||"").split("@")[0].split(":")[0].replace(/\D/g,"");
    const senderIsAdmin=owner||metadata.participants.some(p=>num(p.id)===num(senderJid)&&Boolean(p.admin));
    const botIsAdmin=metadata.participants.some(p=>num(p.id)===num(sock.user?.id)&&Boolean(p.admin));
