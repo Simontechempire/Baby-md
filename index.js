@@ -32,7 +32,7 @@ const defaults=n=>({number:n,prefix:".",mode:"public",antiLink:false,botName:"BA
 function config(n){try{return {...defaults(n),...JSON.parse(fs.readFileSync(cfgFile(n),"utf8")),number:n}}catch{return defaults(n)}}
 function saveConfig(n,patch){fs.mkdirSync(dir(n),{recursive:true});const next={...config(n),...patch,number:n,updatedAt:new Date().toISOString()};const tmp=cfgFile(n)+".tmp";fs.writeFileSync(tmp,JSON.stringify(next,null,2),{mode:0o600});fs.renameSync(tmp,cfgFile(n));return next}
 function sessions(){return fs.readdirSync(SESSIONS,{withFileTypes:true}).filter(x=>x.isDirectory()&&/^\d{7,15}$/.test(x.name)).map(x=>{const c=config(x.name);const n=x.name;return {number:n.slice(0,3)+"••••"+n.slice(-4),status:sockets.get(n)?.user?"connected":c.status,prefix:c.prefix,mode:c.mode,botName:c.botName}})}
-function bodyOf(msg){const m=msg?.ephemeralMessage?.message||msg?.viewOnceMessageV2?.message||msg;return m?.conversation||m?.extendedTextMessage?.text||m?.imageMessage?.caption||m?.videoMessage?.caption||m?.documentMessage?.caption||""}
+function bodyOf(msg){const m=msg?.message?.ephemeralMessage?.message||msg?.message?.viewOnceMessageV2?.message||msg?.message||msg;return m?.conversation||m?.extendedTextMessage?.text||m?.imageMessage?.caption||m?.videoMessage?.caption||m?.documentMessage?.caption||""}
 function loggedOut(err){const code=err instanceof Boom?err.output?.statusCode:err?.output?.statusCode||err?.statusCode;return code===DisconnectReason.loggedOut}
 
 async function startSession(n){
