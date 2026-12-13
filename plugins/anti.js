@@ -1,97 +1,253 @@
-// 🚫 ANTI - 35 COMMANDS FULLY CODED | Baby Method 💗
+// ANTI - 35 COMMANDS - REAL ENFORCEMENT
 import { loadDB, saveDB } from "../../database.js";
 
-export default async function(sock, m, { command, args, text, from, isGroup }) {
-    if (!isGroup) return;
-    const db = loadDB();
-    const reply = async (t) => await sock.sendMessage(from, { text: t }, { quoted: m });
-    const body = m.message?.conversation || m.message?.extendedTextMessage?.text || m.message?.imageMessage?.caption || "";
+const ADMIN_ERROR = "Access denied. Only group admins can use this command.";
 
-    // Init group anti settings
-    db.groups.anti[from] = db.groups.anti[from] || {};
-    const anti = db.groups.anti[from];
+function parseToggle(text) {
+    const value = (text || "").trim().toLowerCase();
+    if (value === "on") return true;
+    if (value === "off") return false;
+    return null;
+}
 
-    switch(command) {
-        case "anti": await reply("🚫 Anti system - 35 protections 💗\nUse .antilink, .antispam etc"); break;
+function getAnti(db, groupId) {
+    if (!db.groups) db.groups = {};
+    if (!db.groups.anti) db.groups.anti = {};
+    if (!db.groups.badwords) db.groups.badwords = {};
+    if (!db.groups.anti[groupId]) db.groups.anti[groupId] = {};
+    return db.groups.anti[groupId];
+}
 
-        case "antilink":
-            anti.link = text !== "off";
-            saveDB(db);
-            await reply(`🔗 Antilink ${anti.link ? "ON - Will delete links 🚫" : "OFF"}`);
-            break;
-        case "antilinkmode": anti.linkMode = text || "delete"; saveDB(db); await reply(`🔗 Link mode: ${anti.linkMode}`); break;
-        case "antispam": anti.spam = text !== "off"; saveDB(db); await reply(`🚫 Antispam ${anti.spam ? "ON" : "OFF"}`); break;
-        case "antiforward": anti.forward = text !== "off"; saveDB(db); await reply(`↗️ Antiforward ${anti.forward ? "ON" : "OFF"}`); break;
-        case "antibot": anti.bot = text !== "off"; saveDB(db); await reply(`🤖 Antibot ${anti.bot ? "ON" : "OFF"}`); break;
-        case "antiraid": anti.raid = text !== "off"; saveDB(db); await reply(`🛡️ Antiraid ${anti.raid ? "ON" : "OFF"}`); break;
-        case "antiflood": anti.flood = text !== "off"; saveDB(db); await reply(`🌊 Antiflood ${anti.flood ? "ON" : "OFF"}`); break;
-        case "antitag": anti.tag = text !== "off"; saveDB(db); await reply(`🏷️ Antitag ${anti.tag ? "ON" : "OFF"}`); break;
-        case "antichannel": anti.channel = text !== "off"; saveDB(db); await reply(`📢 Antichannel ${anti.channel ? "ON" : "OFF"}`); break;
-        case "antisticker": anti.sticker = text !== "off"; saveDB(db); await reply(`🎨 Antisticker ${anti.sticker ? "ON" : "OFF"}`); break;
-        case "antigif": anti.gif = text !== "off"; saveDB(db); await reply(`🎞️ Antigif ${anti.gif ? "ON" : "OFF"}`); break;
-        case "antimedia": anti.media = text !== "off"; saveDB(db); await reply(`🖼️ Antimedia ${anti.media ? "ON" : "OFF"}`); break;
-        case "antiphoto": anti.photo = text !== "off"; saveDB(db); await reply(`📸 Antiphoto ${anti.photo ? "ON" : "OFF"}`); break;
-        case "antivideo": anti.video = text !== "off"; saveDB(db); await reply(`🎥 Antivideo ${anti.video ? "ON" : "OFF"}`); break;
-        case "antiaudio": anti.audio = text !== "off"; saveDB(db); await reply(`🎵 Antiaudio ${anti.audio ? "ON" : "OFF"}`); break;
-        case "antidoc": anti.doc = text !== "off"; saveDB(db); await reply(`📄 Antidoc ${anti.doc ? "ON" : "OFF"}`); break;
-        case "antiemoji": anti.emoji = text !== "off"; saveDB(db); await reply(`😀 Antiemoji ${anti.emoji ? "ON" : "OFF"}`); break;
-        case "antibadword": anti.badword = text !== "off"; saveDB(db); await reply(`🤬 Antibadword ${anti.badword ? "ON" : "OFF"}`); break;
-        case "antiscam": anti.scam = text !== "off"; saveDB(db); await reply(`💸 Antiscam ${anti.scam ? "ON" : "OFF"}`); break;
-        case "antiphishing": anti.phishing = text !== "off"; saveDB(db); await reply(`🎣 Antiphishing ${anti.phishing ? "ON" : "OFF"}`); break;
-        case "antirepeat": anti.repeat = text !== "off"; saveDB(db); await reply(`🔁 Antirepeat ${anti.repeat ? "ON" : "OFF"}`); break;
-        case "antiduplicate": anti.duplicate = text !== "off"; saveDB(db); await reply(`📑 Antiduplicate ${anti.duplicate ? "ON" : "OFF"}`); break;
-        case "antijoin": anti.join = text !== "off"; saveDB(db); await reply(`➡️ Antijoin ${anti.join ? "ON" : "OFF"}`); break;
-        case "antileave": anti.leave = text !== "off"; saveDB(db); await reply(`⬅️ Antileave ${anti.leave ? "ON" : "OFF"}`); break;
-        case "antiporn": anti.porn = text !== "off"; saveDB(db); await reply(`🔞 Antiporn ${anti.porn ? "ON" : "OFF"}`); break;
-        case "antinsfw": anti.nsfw = text !== "off"; saveDB(db); await reply(`🔞 Antinsfw ${anti.nsfw ? "ON" : "OFF"}`); break;
-        case "antimention": anti.mention = text !== "off"; saveDB(db); await reply(`📢 Antimention ${anti.mention ? "ON" : "OFF"}`); break;
-        case "antiedit": anti.edit = text !== "off"; saveDB(db); await reply(`✏️ Antiedit ${anti.edit ? "ON" : "OFF"}`); break;
-        case "antidelete": anti.delete = text !== "off"; saveDB(db); await reply(`🗑️ Antidelete ${anti.delete ? "ON - Saves deleted msgs 💾" : "OFF"}`); break;
-        case "antivirus": anti.virus = text !== "off"; saveDB(db); await reply(`🦠 Antivirus ${anti.virus ? "ON" : "OFF"}`); break;
-
-        case "badwordadd":
-            if (!text) return reply("Use: .badwordadd word");
-            db.groups.badwords[from] = db.groups.badwords[from] || [];
-            db.groups.badwords[from].push(text.toLowerCase());
-            saveDB(db);
-            await reply(`✅ Added badword: ${text} 🤬`);
-            break;
-
-        case "badworddel":
-            db.groups.badwords[from] = (db.groups.badwords[from]||[]).filter(w=>w!==text.toLowerCase());
-            saveDB(db);
-            await reply(`🗑️ Removed badword: ${text}`);
-            break;
-
-        case "badwordlist":
-            await reply(`🤬 Badwords:\n${(db.groups.badwords[from]||[]).join(", ") || "No badwords"}`);
-            break;
-
-        case "antistats":
-            let stats = "🚫 *ANTI STATS* 💗\n";
-            for (const [k,v] of Object.entries(anti)) stats+=`${k}: ${v ? "ON ✅" : "OFF ❌"}\n`;
-            await reply(stats || "All OFF");
-            break;
-    }
-
-    // 🚫 AUTO PROTECTION LOGIC
-    if (!command) {
-        const lower = body.toLowerCase();
-        // Antilink
-        if (anti.link && /https?:\/\/|chat\.whatsapp\.com|wa\.me/.test(lower)) {
-            try { await sock.sendMessage(from, { delete: { remoteJid: from, fromMe: false, id: m.key.id, participant: m.key.participant } }); } catch {}
-            await sock.sendMessage(from, { text: `🚫 @${(m.key.participant||"").split("@")[0]} Links not allowed! 🧸`, mentions: [m.key.participant] });
-        }
-        // Badword
-        if (anti.badword) {
-            const bads = db.groups.badwords[from] || [];
-            if (bads.some(w=>lower.includes(w))) {
-                try { await sock.sendMessage(from, { delete: { remoteJid: from, fromMe: false, id: m.key.id, participant: m.key.participant } }); } catch {}
-            }
-        }
-        // Antimedia checks
-        if (anti.photo && m.message.imageMessage) { try { await sock.sendMessage(from, { delete: m.key }); } catch {} }
-        if (anti.video && m.message.videoMessage) { try { await sock.sendMessage(from, { delete: m.key }); } catch {} }
-        if (anti.sticker && m.message.stickerMessage) { try { await sock.sendMessage(from, { delete: m.key }); } catch {} }
+async function isAdmin(sock, from, sender) {
+    try {
+        const metadata = await sock.groupMetadata(from);
+        const participant = metadata.participants.find(p => p.id === sender);
+        return participant?.admin === "admin" || participant?.admin === "superadmin";
+    } catch {
+        return false;
     }
 }
+
+async function deleteMessage(sock, from, m) {
+    try {
+        await sock.sendMessage(from, { delete: m.key });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function warnUser(sock, from, m, message) {
+    const sender = m.key.participant || m.key.remoteJid;
+    await sock.sendMessage(from, {
+        text: `@${sender.split("@")[0]} ${message}`,
+        mentions: [sender]
+    }, { quoted: m });
+}
+
+export default async function(sock, m, { command, args, text, from, isGroup, sender }) {
+    if (!isGroup) return;
+
+    const db = loadDB();
+    const anti = getAnti(db, from);
+    const reply = async (t) => await sock.sendMessage(from, { text: t }, { quoted: m });
+    const body = m.message?.conversation || m.message?.extendedTextMessage?.text || m.message?.imageMessage?.caption || "";
+    const senderId = m.key.participant || sender;
+
+    // Admin check for all toggle commands
+    const toggleCommands = [
+        "antilink", "antilinkmode", "antispam", "antiforward", "antibot", "antiraid",
+        "antiflood", "antitag", "antichannel", "antisticker", "antigif", "antimedia",
+        "antiphoto", "antivideo", "antiaudio", "antidoc", "antiemoji", "antibadword",
+        "antiscam", "antiphishing", "antirepeat", "antiduplicate", "antijoin",
+        "antileave", "antiporn", "antinsfw", "antimention", "antiedit", "antidelete",
+        "antivirus", "badwordadd", "badworddel"
+    ];
+
+    if (toggleCommands.includes(command)) {
+        const admin = await isAdmin(sock, from, senderId);
+        if (!admin) return await reply(ADMIN_ERROR);
+    }
+
+    const setToggle = async (key, label) => {
+        const value = parseToggle(text);
+        if (value === null) {
+            await reply(`Usage: .${command} on OR .${command} off\nCurrent: ${anti[key] ? "ON" : "OFF"}`);
+            return;
+        }
+        anti[key] = value;
+        saveDB(db);
+        await reply(`${label} is now ${value ? "ON" : "OFF"}.`);
+    };
+
+    switch (command) {
+        case "anti":
+            await reply("Anti System - 35 Protections\n\nUsage: .antilink on / off\nUse .antistats to view all settings.\nUse .badwordlist to view blocked words.");
+            break;
+
+        case "antilink": await setToggle("link", "Antilink"); break;
+        case "antispam": await setToggle("spam", "Antispam"); break;
+        case "antiforward": await setToggle("forward", "Antiforward"); break;
+        case "antibot": await setToggle("bot", "Antibot"); break;
+        case "antiraid": await setToggle("raid", "Antiraid"); break;
+        case "antiflood": await setToggle("flood", "Antiflood"); break;
+        case "antitag": await setToggle("tag", "Antitag"); break;
+        case "antichannel": await setToggle("channel", "Antichannel"); break;
+        case "antisticker": await setToggle("sticker", "Antisticker"); break;
+        case "antigif": await setToggle("gif", "Antigif"); break;
+        case "antimedia": await setToggle("media", "Antimedia"); break;
+        case "antiphoto": await setToggle("photo", "Antiphoto"); break;
+        case "antivideo": await setToggle("video", "Antivideo"); break;
+        case "antiaudio": await setToggle("audio", "Antiaudio"); break;
+        case "antidoc": await setToggle("doc", "Antidoc"); break;
+        case "antiemoji": await setToggle("emoji", "Antiemoji"); break;
+        case "antibadword": await setToggle("badword", "Antibadword"); break;
+        case "antiscam": await setToggle("scam", "Antiscam"); break;
+        case "antiphishing": await setToggle("phishing", "Antiphishing"); break;
+        case "antirepeat": await setToggle("repeat", "Antirepeat"); break;
+        case "antiduplicate": await setToggle("duplicate", "Antiduplicate"); break;
+        case "antijoin": await setToggle("join", "Antijoin"); break;
+        case "antileave": await setToggle("leave", "Antileave"); break;
+        case "antiporn": await setToggle("porn", "Antiporn"); break;
+        case "antinsfw": await setToggle("nsfw", "Antinsfw"); break;
+        case "antimention": await setToggle("mention", "Antimention"); break;
+        case "antiedit": await setToggle("edit", "Antiedit"); break;
+        case "antidelete": await setToggle("delete", "Antidelete"); break;
+        case "antivirus": await setToggle("virus", "Antivirus"); break;
+
+        case "antilinkmode": {
+            const mode = (text || "").trim().toLowerCase();
+            if (mode !== "delete" && mode !== "warn" && mode !== "kick") {
+                await reply("Usage: .antilinkmode delete OR warn OR kick\nCurrent: " + (anti.linkMode || "delete"));
+                break;
+            }
+            anti.linkMode = mode;
+            saveDB(db);
+            await reply(`Link mode set to: ${mode}`);
+            break;
+        }
+
+        case "badwordadd": {
+            if (!text) return await reply("Usage: .badwordadd word");
+            const word = text.toLowerCase().trim();
+            if (!db.groups.badwords[from]) db.groups.badwords[from] = [];
+            if (db.groups.badwords[from].includes(word)) return await reply(`Word already blocked: ${word}`);
+            db.groups.badwords[from].push(word);
+            saveDB(db);
+            await reply(`Blocked word added: ${word}`);
+            break;
+        }
+
+        case "badworddel": {
+            if (!text) return await reply("Usage: .badworddel word");
+            const word = text.toLowerCase().trim();
+            db.groups.badwords[from] = (db.groups.badwords[from] || []).filter(w => w !== word);
+            saveDB(db);
+            await reply(`Blocked word removed: ${word}`);
+            break;
+        }
+
+        case "badwordlist": {
+            const list = db.groups.badwords[from] || [];
+            await reply(list.length ? `Blocked words:\n${list.join("\n")}` : "No blocked words set.");
+            break;
+        }
+
+        case "antistats": {
+            const keys = Object.keys(anti).filter(k => k !== "linkMode");
+            let stats = "ANTI SETTINGS\n\n";
+            for (const k of keys) stats += `${k}: ${anti[k] ? "ON" : "OFF"}\n`;
+            stats += `\nLink Mode: ${anti.linkMode || "delete"}`;
+            await reply(stats);
+            break;
+        }
+    }
+
+    // REAL AUTO PROTECTION - Only runs when there is no command
+    if (command) return;
+
+    // Skip admins and bot itself from enforcement
+    const senderIsAdmin = await isAdmin(sock, from, senderId);
+    if (senderIsAdmin) return;
+
+    const lower = body.toLowerCase();
+    const msg = m.message || {};
+
+    // Link
+    if (anti.link && /https?:\/\/|chat\.whatsapp\.com|wa\.me|t\.me|discord\.gg/.test(lower)) {
+        await deleteMessage(sock, from, m);
+        if (anti.linkMode === "kick") {
+            try { await sock.groupParticipantsUpdate(from, [senderId], "remove"); } catch {}
+        } else {
+            await warnUser(sock, from, m, "Links are not allowed in this group.");
+        }
+        return;
+    }
+
+    // Badword / Scam / Phishing / Porn / NSFW
+    if (anti.badword) {
+        const bads = db.groups.badwords[from] || [];
+        if (bads.some(w => w && lower.includes(w))) {
+            await deleteMessage(sock, from, m);
+            await warnUser(sock, from, m, "Blocked word detected. Message removed.");
+            return;
+        }
+    }
+
+    if (anti.scam && /(double your money|send.*money.*receive|free.*airtime.*click|investment.*profit.*daily)/.test(lower)) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    if (anti.phishing && /(verify.*account.*link|login.*to.*claim|free.*gift.*link|update.*password.*link)/.test(lower)) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    if ((anti.porn || anti.nsfw) && /(porn|xxx|sex video|nude)/.test(lower)) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    // Forwarded
+    if (anti.forward && (msg.extendedTextMessage?.contextInfo?.isForwarded || m.message?.forwarded)) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    // Tag / Mention all
+    if ((anti.tag || anti.mention) && (msg.extendedTextMessage?.contextInfo?.mentionedJid?.length > 5 || lower.includes("@all") || lower.includes("@everyone"))) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    // Media types
+    if (anti.media && (msg.imageMessage || msg.videoMessage || msg.audioMessage || msg.documentMessage || msg.stickerMessage)) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+    if (anti.photo && msg.imageMessage) { await deleteMessage(sock, from, m); return; }
+    if (anti.video && msg.videoMessage) { await deleteMessage(sock, from, m); return; }
+    if (anti.audio && (msg.audioMessage || msg.pttMessage)) { await deleteMessage(sock, from, m); return; }
+    if (anti.doc && msg.documentMessage) { await deleteMessage(sock, from, m); return; }
+    if (anti.sticker && msg.stickerMessage) { await deleteMessage(sock, from, m); return; }
+    if (anti.gif && msg.videoMessage?.gifPlayback) { await deleteMessage(sock, from, m); return; }
+
+    // Emoji only message
+    if (anti.emoji && /^[\p{Emoji}\s]+$/u.test(body.trim()) && body.trim().length > 0) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    // Bot detection - message from another bot (Baileys ID check)
+    if (anti.bot && m.key.id?.startsWith("BAE5")) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+
+    // Channel / Newsletter forwarded
+    if (anti.channel && msg.extendedTextMessage?.contextInfo?.forwardedNewsletterMessageInfo) {
+        await deleteMessage(sock, from, m);
+        return;
+    }
+            }
