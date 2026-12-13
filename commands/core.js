@@ -11,7 +11,7 @@ export async function handleCoreCommand(ctx) {
  switch(command) {
   case "ping": await reply(config.botName+"\nPong!"); return true;
   case "menu": case "help": case "allmenu":
-   await reply("🎀 *"+config.botName+"*\n\n*GENERAL*\n"+prefix+"ping — connection test\n"+prefix+"alive — bot status\n"+prefix+"menu — commands\n"+prefix+"owner — linked owner\n"+prefix+"runtime — uptime\n"+prefix+"jid — chat ID\n"+prefix+"groupinfo — group details\n"+prefix+"admins — group admins\n\n*SESSION OWNER*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
+   await reply("🎀 *"+config.botName+"*\n\n*GENERAL*\n"+prefix+"ping — connection test\n"+prefix+"alive — bot status\n"+prefix+"menu — commands\n"+prefix+"owner — linked owner\n"+prefix+"runtime — uptime\n"+prefix+"jid — chat ID\n"+prefix+"groupinfo — group details\n"+prefix+"admins — group admins\n"+prefix+"antilink on|off|status — block group links\n"+prefix+"members / membercount / groupid / groupowner\n"+prefix+"tagall / hidetag / grouplink / revoke\n"+prefix+"setsubject / setdescription / open / close\n"+prefix+"promote / demote / kick / add / leave\n\n*SESSION OWNER*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
    return true;
   case "alive": case "status":
    await reply("🎀 "+config.botName+"\nConnection: "+(sock.user?"Connected":"Connecting")+"\nSession: +"+number+"\nPrefix: "+prefix+"\nMode: "+config.mode); return true;
@@ -32,7 +32,7 @@ export async function handleCoreCommand(ctx) {
    if(!chat.endsWith("@g.us")){await reply("This command only works in groups.");return true}
    const metadata=await sock.groupMetadata(chat);
    const senderJid=message.key.participant||message.key.remoteJid;
-   const num=jid=>String(jid||"").split("@")[0].split(":")[0].replace(/\\D/g,"");
+   const num=jid=>String(jid||"").split("@")[0].split(":")[0].replace(/\D/g,"");
    const senderIsAdmin=owner||metadata.participants.some(p=>num(p.id)===num(senderJid)&&Boolean(p.admin));
    const botIsAdmin=metadata.participants.some(p=>num(p.id)===num(sock.user?.id)&&Boolean(p.admin));
    return await handleAntiLinkCommand({sock,message,chat,args,config,saveConfig,senderIsAdmin,botIsAdmin});
