@@ -41,3 +41,19 @@ The phone number that completes pairing owns that bot instance. Prefix and mode 
 
 ## Notes
 Persistent storage is necessary to retain sessions across redeployments. WhatsApp can independently disconnect linked devices or change pairing limits; uninterrupted uptime cannot be guaranteed. The command set is intentionally limited to implemented features rather than advertising fake commands.
+
+
+## Implemented free API commands
+- `.weather Lagos` — Open-Meteo forecast and geocoding (free non-commercial use; fair use).
+- `.currency 100 USD NGN` — Frankfurter exchange-rate lookup.
+- `.translate en|fr Hello` — MyMemory translation.
+- `.country Nigeria` — REST Countries information.
+- `.wiki topic` — Wikipedia page summary.
+- `.joke` — JokeAPI two-part joke.
+- `.advice` — Advice Slip.
+- `.fact` — random fact service.
+- `.numberfact 42` — number trivia.
+- `.dog` / `.cat` — fetch and send a random animal image.
+- `.qr text` — generate and send a QR image.
+
+These commands call their public services at runtime. Free services can impose fair-use limits or become temporarily unavailable; the handler reports request failures instead of returning fabricated results.
