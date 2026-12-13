@@ -30,6 +30,12 @@ The phone number that completes pairing owns that bot instance. Prefix and mode 
 - `.jid` — current chat ID
 - `.groupinfo` — group details
 - `.admins` — group administrators
+- `.antilink on|off|status` — delete non-admin link messages in groups (Baby MD must be admin)
+- `.members`, `.membercount`, `.groupid`, `.groupowner` — group information
+- `.tagall`, `.hidetag` — mention group members (admin only)
+- `.grouplink`, `.revoke` — create or revoke the group invite link (admin only)
+- `.setsubject`, `.setdescription`, `.open`, `.close` — group settings (admin only)
+- `.promote`, `.demote`, `.kick`, `.add`, `.leave` — group membership actions (admin only)
 - `.prefix !` — change this session's prefix (owner only)
 - `.mode public` / `.mode private` — change this session's mode (owner only)
 
