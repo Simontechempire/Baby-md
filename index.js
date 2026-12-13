@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {handleCoreCommand} from "./commands/core.js";
+import { handleAntiLink } from "./commands/antilink.js";
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const app=express();
@@ -50,7 +51,9 @@ async function startSession(n){
   for(const m of messages||[]){try{
    if(!m?.message)continue;
    const chat=m.key.remoteJid;if(!chat||chat==="status@broadcast"||chat.endsWith("@newsletter"))continue;
-   const text=bodyOf(m).trim();const c=config(n);if(!text.startsWith(c.prefix))continue;
+   const text=bodyOf(m).trim();const c=config(n);
+   await handleAntiLink({sock,message:m,chat,number:n,config:c});
+   if(!text.startsWith(c.prefix))continue;
    const sender=m.key.fromMe?n:digits((m.key.participant||chat).split("@")[0].split(":")[0]);const owner=sender===n;
    if(c.mode==="private"&&!owner)continue;
    const parts=text.slice(c.prefix.length).trim().split(/\s+/);const cmd=(parts.shift()||"").toLowerCase();const arg=parts.join(" ");
