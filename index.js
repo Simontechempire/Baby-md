@@ -5,6 +5,7 @@ import P from "pino";
 import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {handleCoreCommand} from "./commands/core.js";
 
 const root=path.dirname(fileURLToPath(import.meta.url));
 const app=express();
@@ -13,6 +14,7 @@ const DATA=path.resolve(process.env.DATA_DIR||"./data");
 const SESSIONS=path.join(DATA,"sessions");
 const MAX_SESSIONS=Number(process.env.MAX_SESSIONS||50);
 const log=P({level:process.env.LOG_LEVEL||"warn"});
+const BOOT_TIME=Date.now();
 fs.mkdirSync(SESSIONS,{recursive:true});
 app.use(express.json({limit:"16kb"}));
 app.use(express.static(path.join(root,"public")));
@@ -52,12 +54,8 @@ async function startSession(n){
    const sender=m.key.fromMe?n:digits((m.key.participant||chat).split("@")[0].split(":")[0]);const owner=sender===n;
    if(c.mode==="private"&&!owner)continue;
    const parts=text.slice(c.prefix.length).trim().split(/\s+/);const cmd=(parts.shift()||"").toLowerCase();const arg=parts.join(" ");
-   const reply=t=>sock.sendMessage(chat,{text:t},{quoted:m});
-   if(cmd==="ping")await reply(c.botName+"\nPong!\nSession: +"+n);
-   else if(cmd==="menu"||cmd==="help")await reply(c.botName+"\nOwner: +"+n+"\nPrefix: "+c.prefix+"\nMode: "+c.mode+"\n\n"+c.prefix+"ping\n"+c.prefix+"menu\n"+c.prefix+"status\n"+c.prefix+"prefix ! (owner)\n"+c.prefix+"mode public|private (owner)");
-   else if(cmd==="status")await reply("Session: +"+n+"\nStatus: "+(sock.user?"connected":"connecting")+"\nPrefix: "+c.prefix+"\nMode: "+c.mode);
-   else if(cmd==="prefix"){if(!owner){await reply("Only the linked account owner can change this session.");continue}if(!arg||arg.length>3||/\s/.test(arg)){await reply("Usage: "+c.prefix+"prefix !");continue}saveConfig(n,{prefix:arg});await reply("Prefix changed to "+arg+". Only session +"+n+" is affected.")}
-   else if(cmd==="mode"){if(!owner){await reply("Only the linked account owner can change this session.");continue}const mode=arg.toLowerCase();if(!["public","private"].includes(mode)){await reply("Use mode public or mode private.");continue}saveConfig(n,{mode});await reply("Mode changed to "+mode+". Only session +"+n+" is affected.")}
+   const handled=await handleCoreCommand({sock,message:m,chat,number:n,config:c,owner,command:cmd,args:arg,startedAt:BOOT_TIME,saveConfig});
+   if(!handled)await sock.sendMessage(chat,{text:"Unknown command: "+cmd+"\\nUse "+c.prefix+"menu."},{quoted:m});
   }catch(e){log.error({err:e,number:n},"message handler error")}}
  });
  saveConfig(n,{status:"connecting"});
