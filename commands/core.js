@@ -1,3 +1,4 @@
+import { handleFreeApiCommand } from "./freeapi.js";
 import { handleGroupCommand } from "./group.js";
 import { handleAntiLinkCommand } from "./antilink.js";
 const formatDuration = ms => {
@@ -8,10 +9,11 @@ export async function handleCoreCommand(ctx) {
  const {sock,message,chat,number,config,owner,command,args,startedAt,saveConfig}=ctx;
  const prefix=config.prefix, reply=t=>sock.sendMessage(chat,{text:t},{quoted:message});
  if(await handleGroupCommand(ctx)) return true;
+ if(await handleFreeApiCommand(ctx)) return true;
  switch(command) {
   case "ping": await reply(config.botName+"\nPong!"); return true;
   case "menu": case "help": case "allmenu":
-   await reply("🎀 *"+config.botName+"*\n\n*GENERAL*\n"+prefix+"ping — connection test\n"+prefix+"alive — bot status\n"+prefix+"menu — commands\n"+prefix+"owner — linked owner\n"+prefix+"runtime — uptime\n"+prefix+"jid — chat ID\n"+prefix+"groupinfo — group details\n"+prefix+"admins — group admins\n"+prefix+"antilink on|off|status — block group links\n"+prefix+"members / membercount / groupid / groupowner\n"+prefix+"tagall / hidetag / grouplink / revoke\n"+prefix+"setsubject / setdescription / open / close\n"+prefix+"promote / demote / kick / add / leave\n\n*SESSION OWNER*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
+   await reply("🎀 *"+config.botName+"*\n\n*GENERAL*\n"+prefix+"ping — connection test\n"+prefix+"alive — bot status\n"+prefix+"menu — commands\n"+prefix+"owner — linked owner\n"+prefix+"runtime — uptime\n"+prefix+"jid — chat ID\n"+prefix+"groupinfo — group details\n"+prefix+"admins — group admins\n"+prefix+"weather / currency / translate / country\n"+prefix+"wiki / joke / advice / fact / numberfact\n"+prefix+"dog / cat / qr\n"+prefix+"antilink on|off|status — block group links\n"+prefix+"members / membercount / groupid / groupowner\n"+prefix+"tagall / hidetag / grouplink / revoke\n"+prefix+"setsubject / setdescription / open / close\n"+prefix+"promote / demote / kick / add / leave\n\n*SESSION OWNER*\n"+prefix+"status\n"+prefix+"prefix !\n"+prefix+"mode public|private\n\nOwner: +"+number+"\nPrefix: "+prefix+" | Mode: "+config.mode);
    return true;
   case "alive": case "status":
    await reply("🎀 "+config.botName+"\nConnection: "+(sock.user?"Connected":"Connecting")+"\nSession: +"+number+"\nPrefix: "+prefix+"\nMode: "+config.mode); return true;
