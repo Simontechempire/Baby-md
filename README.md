@@ -1,6 +1,6 @@
 # Baby MD — Multi-device WhatsApp bot
 
-Baby MD runs one independent bot instance per linked WhatsApp number.
+Baby MD runs an independent Baileys session and command configuration for each linked WhatsApp number.
 
 ## Deploy
 - Node.js 20 or newer.
@@ -13,47 +13,36 @@ Baby MD runs one independent bot instance per linked WhatsApp number.
 ## Pair
 Open the dashboard, enter the phone number in international format (digits only), and request a pairing code. On the corresponding phone, open WhatsApp → Linked devices → Link a device → Link with phone number.
 
-API: `POST /api/pair` with JSON `{"number":"234..." }`. The legacy `GET /code?number=234...` route is supported.
-
-## Session isolation
-Each linked number has its own directory:
-`DATA_DIR/sessions/NUMBER/auth` for Baileys credentials and `DATA_DIR/sessions/NUMBER/config.json` for settings.
-
-The phone number that completes pairing owns that bot instance. Prefix and mode changes are saved only to that number's configuration. Pairing another number creates a different socket and auth directory; it does not replace existing sockets.
+API: `POST /api/pair` with JSON `{"number":"234..."}`.
 
 ## Commands
-- `.ping` — connection test
-- `.menu` — command list
-- `.alive` / `.status` — connection and settings
-- `.owner` — linked account owner
-- `.runtime` — process uptime
-- `.jid` — current chat ID
-- `.groupinfo` — group details
-- `.admins` — group administrators
-- `.antilink on|off|status` — delete non-admin link messages in groups (Baby MD must be admin)
-- `.members`, `.membercount`, `.groupid`, `.groupowner` — group information
-- `.tagall`, `.hidetag` — mention group members (admin only)
-- `.grouplink`, `.revoke` — create or revoke the group invite link (admin only)
-- `.setsubject`, `.setdescription`, `.open`, `.close` — group settings (admin only)
-- `.promote`, `.demote`, `.kick`, `.add`, `.leave` — group membership actions (admin only)
-- `.prefix !` — change this session's prefix (owner only)
-- `.mode public` / `.mode private` — change this session's mode (owner only)
+Send `.menu`, `.help`, or `.allmenu` to receive the generated command menu. The current implementation contains approximately 95 distinct command names across the core, group, free API, and category handlers; this is an initial working batch, not the requested 800-command target.
 
-## Notes
-Persistent storage is necessary to retain sessions across redeployments. WhatsApp can independently disconnect linked devices or change pairing limits; uninterrupted uptime cannot be guaranteed. The command set is intentionally limited to implemented features rather than advertising fake commands.
+### Core and group
+`.ping`, `.alive`, `.status`, `.owner`, `.runtime`, `.uptime`, `.jid`, `.groupinfo`, `.admins`, `.members`, `.membercount`, `.groupid`, `.groupowner`, `.tagall`, `.hidetag`, `.grouplink`, `.revoke`, `.setsubject`, `.setdescription`, `.open`, `.close`, `.promote`, `.demote`, `.kick`, `.add`, `.leave`.
 
+### Free API
+`.weather`, `.currency`, `.translate`, `.country`, `.wiki`, `.joke`, `.advice`, `.fact`, `.numberfact`, `.dog`, `.cat`, `.qr`.
 
-## Implemented free API commands
-- `.weather Lagos` — Open-Meteo forecast and geocoding (free non-commercial use; fair use).
-- `.currency 100 USD NGN` — Frankfurter exchange-rate lookup.
-- `.translate en|fr Hello` — MyMemory translation.
-- `.country Nigeria` — REST Countries information.
-- `.wiki topic` — Wikipedia page summary.
-- `.joke` — JokeAPI two-part joke.
-- `.advice` — Advice Slip.
-- `.fact` — random fact service.
-- `.numberfact 42` — number trivia.
-- `.dog` / `.cat` — fetch and send a random animal image.
-- `.qr text` — generate and send a QR image.
+### Category handlers
+- AI: `.ask` — anonymous AI Horde volunteer queue; availability and wait time depend on online workers.
+- Moderator: `.warn`, `.warnings`, `.clearwarn`, `.del`.
+- Auto: `.welcome on|off|status` — per-session welcome messages.
+- Owner: `.setbotname`, `.ownerinfo`.
+- Fun and games: `.coinflip`, `.dice`, `.8ball`, `.compliment`, `.trivia`, `.triviaanswer`.
+- Sticker: `.sticker` — send an image with the command in its caption.
+- Tools: `.calc`, `.base64`, `.decode64`, `.hash`, `.reverse`, `.upper`, `.lower`, `.charcount`, `.wordcount`, `.uuid`, `.timestamp`, `.json`.
+- Media and downloader: `.sendimage HTTPS_URL`, `.fetchmedia HTTPS_URL` (direct public HTTPS media files only; size-limited).
+- System: `.memory`, `.node`, `.platform`, `.cpu`, `.serverinfo`.
+- Ghost: `.ephemeral on|off` (group disappearing-message setting).
+- Admin: `.announce`, `.lock`, `.unlock`.
+- Profile: `.setbio`, `.setname`, `.getpp`; Stalk: `.profilepic`.
+- Social: `.reddit`, `.github`; Movies: `.movie`; Sports: `.nba`, `.football`.
+- Protection: `.antiword add|remove|list`; Quote: `.quote`; Search: `.search`; Maker: `.poll`.
 
-These commands call their public services at runtime. Free services can impose fair-use limits or become temporarily unavailable; the handler reports request failures instead of returning fabricated results.
+## Security and operational notes
+Group administration commands check the caller's admin role and, where required, the bot's admin role. Anti-link and blocked-word deletion require the bot to be a group admin. Warning data and session settings are stored under the persistent data directory. Direct media downloads reject private/local URL patterns, redirects, non-media content, and files above the configured limits.
+
+Public APIs can rate-limit or become unavailable. AI Horde may have no available workers. The bot reports service errors instead of fabricating results. Some WhatsApp operations depend on account permissions, group settings, and current Baileys/WhatsApp compatibility. Persistent storage is required to retain linked sessions.
+
+The requested 800 distinct working commands are not complete yet. This repository currently contains the first implementation batch; remaining commands should be added only when their handlers and required services are genuinely implemented.
