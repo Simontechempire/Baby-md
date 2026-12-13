@@ -5,11 +5,14 @@ const jidNumber = jid => String(jid || "").split("@")[0].split(":")[0].replace(/
 export async function handleAntiLink({ sock, message, chat, number, config }) {
   if (!chat?.endsWith("@g.us") || !config.antiLink) return false;
 
-  const text = message.message?.conversation
-    || message.message?.extendedTextMessage?.text
-    || message.message?.imageMessage?.caption
-    || message.message?.videoMessage?.caption
-    || message.message?.documentMessage?.caption
+  const content = message.message?.ephemeralMessage?.message
+    || message.message?.viewOnceMessageV2?.message
+    || message.message;
+  const text = content?.conversation
+    || content?.extendedTextMessage?.text
+    || content?.imageMessage?.caption
+    || content?.videoMessage?.caption
+    || content?.documentMessage?.caption
     || "";
 
   if (!URL_PATTERN.test(text)) return false;
