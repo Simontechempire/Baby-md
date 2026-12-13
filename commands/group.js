@@ -10,6 +10,8 @@ const getTargets = (message, args) => {
 
 export async function handleGroupCommand(ctx) {
   const { sock, message, chat, command, args, owner } = ctx;
+  const supported = new Set(["members","membercount","groupid","groupowner","tagall","hidetag","grouplink","revoke","setsubject","setdescription","open","close","promote","demote","kick","add","leave"]);
+  if (!supported.has(command)) return false;
   const reply = text => sock.sendMessage(chat, { text }, { quoted: message });
   if (!chat.endsWith("@g.us")) {
     await reply("This command only works in WhatsApp groups.");
