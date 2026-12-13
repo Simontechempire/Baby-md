@@ -50,7 +50,7 @@ const categoryCommands = {
   profile:["setbio","setname","getpp"],
   social:["reddit","github"],
   protection:["antiword"],
-  stalk:["github","getpp"],
+  stalk:["profilepic"],
   movies:["movie"],
   downloader:["fetchmedia"],
   sports:["nba","football"],
@@ -140,12 +140,12 @@ export async function handleCategoryCommand(ctx, category) {
           const d=await json("https://opentdb.com/api.php?amount=1&type=multiple&encode=url3986");const q=d.results?.[0];if(!q)throw new Error("Trivia service returned no question.");
           const choices=[q.correct_answer,...q.incorrect_answers].sort(()=>crypto.randomInt(0,2)?1:-1);
           const decode=s=>decodeURIComponent(s.replace(/\+/g,"%20"));
-          quizState.set(ctx.chat,{answer:decode(q.correct_answer).toLowerCase(),expires:Date.now()+120000});
+          quizState.set(ctx.chat,{answers:choices.map(x=>decode(x).toLowerCase()),correct:decode(q.correct_answer).toLowerCase(),expires:Date.now()+120000});
           await reply(ctx,"🧠 *TRIVIA*\n"+decode(q.question)+"\n\n"+choices.map((x,i)=>(i+1)+". "+decode(x)).join("\n")+"\n\nAnswer with "+prefix+"triviaanswer 1-4 (valid for 2 minutes).");return true;
         }
         const state=quizState.get(ctx.chat);if(!state||Date.now()>state.expires){quizState.delete(ctx.chat);await reply(ctx,"There is no active trivia question. Send "+prefix+"trivia.");return true;}
         const n=Number(args);if(!Number.isInteger(n)||n<1||n>4){await reply(ctx,"Usage: "+prefix+"triviaanswer 1-4");return true;}
-        await reply(ctx,"Answer submitted. The question is no longer active; start another with "+prefix+"trivia.");quizState.delete(ctx.chat);return true;
+        const selected=state.answers[n-1];await reply(ctx,selected===state.correct?"✅ Correct answer!":"❌ Not quite. The correct answer was: "+state.correct);quizState.delete(ctx.chat);return true;
       }
       case "sticker": {
         const imageMessage=ctx.message?.message?.imageMessage;
@@ -199,7 +199,11 @@ export async function handleCategoryCommand(ctx, category) {
         if(command==="setname"){if(!ctx.owner){await reply(ctx,"Only this linked account owner can change its profile name.");return true;}if(!args){await reply(ctx,"Usage: "+prefix+"setname New name");return true;}await ctx.sock.updateProfileName(args.slice(0,25));await reply(ctx,"WhatsApp profile name updated.");return true;}
         const who=target(ctx)||ctx.sock.user?.id;if(!who){await reply(ctx,"Mention or reply to a member.");return true;}const url=await ctx.sock.profilePictureUrl(who,"image").catch(()=>null);if(!url){await reply(ctx,"That WhatsApp user has no profile photo visible to this account.");return true;}await ctx.sock.sendMessage(ctx.chat,{image:{url},caption:"Profile photo for @"+digits(who),mentions:[who]},{quoted:ctx.message});return true;
       }
-      case "social": case "stalk": {
+      case "stalk": {
+        if(command==="profilepic"){const who=target(ctx)||args.split(/\\s+/)[0];if(!who){await reply(ctx,"Mention or reply to a WhatsApp member. Usage: "+prefix+"profilepic @member");return true;}const jid=who.includes("@")?who:digits(who)+"@s.whatsapp.net";const url=await ctx.sock.profilePictureUrl(jid,"image").catch(()=>null);if(!url){await reply(ctx,"No profile photo is visible to this account.");return true;}await ctx.sock.sendMessage(ctx.chat,{image:{url},caption:"WhatsApp profile photo",mentions:[jid]},{quoted:ctx.message});return true;}
+        return false;
+      }
+      case "social": {
         if(command==="github"){const user=args.split(/\s+/)[0];if(!user){await reply(ctx,"Usage: "+prefix+"github username");return true;}const u=await json("https://api.github.com/users/"+enc(user),{headers:{"accept":"application/vnd.github+json"}});await reply(ctx,"🐙 *GitHub profile*\nLogin: "+u.login+"\nName: "+(u.name||"Not set")+"\nBio: "+(u.bio||"Not set")+"\nPublic repos: "+u.public_repos+"\nFollowers: "+u.followers+"\nFollowing: "+u.following+"\nProfile: "+u.html_url);return true;}
         const q=args.replace(/^reddit\s*/i,"");if(!q){await reply(ctx,"Usage: "+prefix+"reddit search terms");return true;}const d=await json("https://www.reddit.com/search.json?q="+enc(q)+"&limit=5&sort=relevance");const posts=d.data?.children||[];if(!posts.length){await reply(ctx,"No public Reddit results found.");return true;}await reply(ctx,"🔎 *Reddit results*\n"+posts.map((p,i)=>(i+1)+". "+p.data.title+"\nhttps://www.reddit.com"+p.data.permalink).join("\n\n"));return true;
       }
